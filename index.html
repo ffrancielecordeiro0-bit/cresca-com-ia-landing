@@ -211,6 +211,15 @@
     background:var(--bg-alt);
     border:1px solid var(--line);
     color:var(--ink-soft);
+    cursor:pointer;
+    user-select:none;
+    transition:background .15s ease, border-color .15s ease, color .15s ease;
+  }
+  .tag:hover{border-color:var(--green);}
+  .tag.selected{
+    background:var(--green);
+    border-color:var(--green);
+    color:#fff;
   }
 
   /* formulário */
@@ -370,14 +379,14 @@
       <p>Estamos mapeando as dores mais comuns de pequenas empresas para decidir o que construir a seguir. Nada abaixo é produto pronto — é o que estamos ouvindo e testando.</p>
     </div>
 
-    <div class="tags">
-      <span class="tag">Atendimento</span>
-      <span class="tag">Follow-up</span>
-      <span class="tag">Vendas</span>
-      <span class="tag">Cobrança</span>
-      <span class="tag">Relacionamento com clientes</span>
-      <span class="tag">Tarefas administrativas</span>
-      <span class="tag">Processos repetitivos</span>
+    <div class="tags" id="areasInteresse">
+      <span class="tag" role="button" tabindex="0" data-tag="Atendimento">Atendimento</span>
+      <span class="tag" role="button" tabindex="0" data-tag="Follow-up">Follow-up</span>
+      <span class="tag" role="button" tabindex="0" data-tag="Vendas">Vendas</span>
+      <span class="tag" role="button" tabindex="0" data-tag="Cobrança">Cobrança</span>
+      <span class="tag" role="button" tabindex="0" data-tag="Relacionamento com clientes">Relacionamento com clientes</span>
+      <span class="tag" role="button" tabindex="0" data-tag="Tarefas administrativas">Tarefas administrativas</span>
+      <span class="tag" role="button" tabindex="0" data-tag="Processos repetitivos">Processos repetitivos</span>
     </div>
 
     <div class="card">
@@ -431,6 +440,30 @@
   }, { threshold: 0.12 });
   items.forEach(i => io.observe(i));
 
+  // seleção múltipla das tags "O que você gostaria de automatizar?"
+  const areasInteresseWrap = document.getElementById('areasInteresse');
+  const areaTags = areasInteresseWrap ? Array.from(areasInteresseWrap.querySelectorAll('.tag')) : [];
+
+  function toggleTag(tagEl){
+    tagEl.classList.toggle('selected');
+  }
+
+  areaTags.forEach(tagEl => {
+    tagEl.addEventListener('click', () => toggleTag(tagEl));
+    tagEl.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        toggleTag(tagEl);
+      }
+    });
+  });
+
+  function getAreasInteresseSelecionadas(){
+    return areaTags
+      .filter(t => t.classList.contains('selected'))
+      .map(t => t.dataset.tag);
+  }
+
   // envio real do formulário para o webhook do n8n
   const form = document.getElementById('leadForm');
   const msg = document.getElementById('formMsg');
@@ -447,7 +480,8 @@
       empresa: form.empresa.value,
       whatsapp: form.whatsapp.value,
       email: form.email.value,
-      processo: form.processo.value
+      processo: form.processo.value,
+      areas_interesse: getAreasInteresseSelecionadas()
     };
 
     try {
@@ -462,6 +496,7 @@
       msg.textContent = 'Recebemos seu pedido! Nossa equipe vai te chamar no WhatsApp em breve.';
       msg.classList.add('show');
       form.reset();
+      areaTags.forEach(t => t.classList.remove('selected'));
     } catch (err) {
       msg.style.color = 'var(--navy)';
       msg.textContent = 'Não conseguimos enviar agora. Tenta de novo em instantes ou fala com a gente direto no WhatsApp.';
